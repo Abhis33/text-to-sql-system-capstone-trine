@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Secrets and local config (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+
+# Source data is downloaded on demand (see docs/dataset.md); never commit it
+data/raw/
+data/processed/
+
+# Evaluation output. Commit only the runs you cite in the report (git add -f).
+results/*
+!results/.gitkeep
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Streamlit
+.streamlit/secrets.toml

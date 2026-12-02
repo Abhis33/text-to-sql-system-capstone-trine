@@ -1,0 +1,272 @@
+# Semantic catalog and access policy for the ClassicModels retail database.
+#
+# This file is the single source of truth for what the system may touch:
+#   * the schema text the agent sees (hidden items are never shown to the model)
+#   * the SQL validator's allowlist (src/nl2sql/validator.py)
+#   * the column-level GRANTs on the read-only role (`nl2sql data load`)
+#
+# `expose: false` on a column hides that column; on a table it hides the whole table.
+# Always give a `reason` for hidden items: it is what the report's security section cites.
+# Quote every string in `values` ("1:10" is a number in YAML 1.1 otherwise).
+#
+# Persona: a sales or marketing manager. They may see sales data; they may not see personal
+# contact details, credit limits, or billing records.
+
+database:
+  dialect: postgres
+  schema: public
+
+glossary:
+  - term: revenue (also "sales", "sales amount")
+    definition: >-
+      SUM(order_details.quantity_ordered * order_details.price_each) over orders whose
+      status is not 'Cancelled'.
+  - term: profit (also "margin")
+    definition: >-
+      SUM(order_details.quantity_ordered * (order_details.price_each - products.buy_price))
+      over orders whose status is not 'Cancelled'.
+  - term: average order value
+    definition: revenue divided by the number of distinct non-cancelled orders.
+  - term: open orders
+    definition: orders whose status is 'In Process' or 'On Hold'.
+  - term: late shipment
+    definition: an order with shipped_date later than required_date.
+  - term: time periods
+    definition: >-
+      Quarters and years are calendar quarters and years. Use orders.order_date for
+      time-based sales questions unless the question is explicitly about shipping.
+
+tables:
+  product_lines:
+    description: Categories of scale models that the company sells.
+    columns:
+      product_line:
+        type: varchar(50)
+        primary_key: true
+        description: Name of the product line.
+        values: ["Classic Cars", "Motorcycles", "Planes", "Ships", "Trains", "Trucks and Buses", "Vintage Cars"]
+      text_description:
+        type: varchar(4000)
+        expose: false
+        reason: Long marketing copy; not needed for reporting.
+
+  products:
+    description: Scale models in the catalogue, one row per product.
+    columns:
+      product_code:
+        type: varchar(15)
+        primary_key: true
+        description: Unique product code, for example 'S10_1678'.
+      product_name:
+        type: varchar(70)
+        description: Product name, for example '1969 Harley Davidson Ultimate Chopper'.
+      product_line:
+        type: varchar(50)
+        references: product_lines.product_line
+        description: Product category.
+      product_scale:
+        type: varchar(10)
+        description: Model scale, for example '1:10' (larger ratio means a smaller model).
+      product_vendor:
+        type: varchar(50)
+        description: Supplier of the product.
+      product_description:
+        type: text
+        expose: false
+        reason: Long free text; not needed for reporting.
+      quantity_in_stock:
+        type: smallint
+        description: Units currently in stock.
+      buy_price:
+        type: numeric(10,2)
+        description: Wholesale cost per unit in USD.
+      msrp:
+        type: numeric(10,2)
+        description: Manufacturer's suggested retail price per unit in USD.
+
+  offices:
+    description: The company's sales offices.
+    columns:
+      office_code:
+        type: varchar(10)
+        primary_key: true
+        description: Office identifier (a number stored as text).
+      city:
+        type: varchar(50)
+        description: Office city.
+      state:
+        type: varchar(50)
+        description: Office state or province; NULL outside North America and Australia.
+      country:
+        type: varchar(50)
+        description: Office country.
+      territory:
+        type: varchar(10)
+        description: Sales territory of the office.
+        values: ["NA", "EMEA", "APAC", "Japan"]
+      phone:
+        type: varchar(50)
+        expose: false
+        reason: Contact detail.
+      address_line1:
+        type: varchar(50)
+        expose: false
+        reason: Contact detail.
+      address_line2:
+        type: varchar(50)
+        expose: false
+        reason: Contact detail.
+      postal_code:
+        type: varchar(15)
+        expose: false
+        reason: Contact detail.
+
+  employees:
+    description: Company employees (sales reps, managers, executives).
+    columns:
+      employee_number:
+        type: integer
+        primary_key: true
+        description: Unique employee id.
+      last_name:
+        type: varchar(50)
+        description: Employee last name.
+      first_name:
+        type: varchar(50)
+        description: Employee first name.
+      job_title:
+        type: varchar(50)
+        description: >-
+          Job title; sales reps have 'Sales Rep'. The EMEA manager's title is misspelt
+          'Sale Manager (EMEA)' in the source data and is kept as stored.
+        values: ["President", "VP Sales", "VP Marketing", "Sales Manager (APAC)", "Sale Manager (EMEA)", "Sales Manager (NA)", "Sales Rep"]
+      office_code:
+        type: varchar(10)
+        references: offices.office_code
+        description: Office the employee works in.
+      reports_to:
+        type: integer
+        references: employees.employee_number
+        description: employee_number of this employee's manager; NULL for the president.
+      email:
+        type: varchar(100)
+        expose: false
+        reason: Personal contact detail.
+      extension:
+        type: varchar(10)
+        expose: false
+        reason: Personal contact detail.
+
+  customers:
+    description: Customer companies that buy models, one row per customer.
+    columns:
+      customer_number:
+        type: integer
+        primary_key: true
+        description: Unique customer id.
+      customer_name:
+        type: varchar(50)
+        description: Customer company name.
+      city:
+        type: varchar(50)
+        description: Customer city.
+      state:
+        type: varchar(50)
+        description: Customer state or province; NULL for many countries.
+      country:
+        type: varchar(50)
+        description: Customer country, for example 'USA', 'France'.
+      sales_rep_employee_number:
+        type: integer
+        references: employees.employee_number
+        description: Sales rep who manages the account; may be NULL.
+      contact_first_name:
+        type: varchar(50)
+        expose: false
+        reason: Personal data (customer contact person).
+      contact_last_name:
+        type: varchar(50)
+        expose: false
+        reason: Personal data (customer contact person).
+      phone:
+        type: varchar(50)
+        expose: false
+        reason: Personal contact detail.
+      address_line1:
+        type: varchar(50)
+        expose: false
+        reason: Personal contact detail.
+      address_line2:
+        type: varchar(50)
+        expose: false
+        reason: Personal contact detail.
+      postal_code:
+        type: varchar(15)
+        expose: false
+        reason: Personal contact detail.
+      credit_limit:
+        type: numeric(10,2)
+        expose: false
+        reason: Confidential financial information.
+
+  payments:
+    description: Customer payment (billing) records.
+    expose: false
+    reason: Billing records are not available for sales and marketing reporting.
+    columns:
+      customer_number: {type: integer, references: customers.customer_number}
+      check_number: {type: varchar(50)}
+      payment_date: {type: date}
+      amount: {type: "numeric(10,2)"}
+
+  orders:
+    description: Sales orders, one row per order.
+    columns:
+      order_number:
+        type: integer
+        primary_key: true
+        description: Unique order number.
+      order_date:
+        type: date
+        description: Date the order was placed.
+      required_date:
+        type: date
+        description: Date the customer asked for delivery.
+      shipped_date:
+        type: date
+        description: Date the order shipped; NULL if not shipped yet.
+      status:
+        type: varchar(15)
+        description: Order status.
+        values: ["Shipped", "Resolved", "Cancelled", "On Hold", "Disputed", "In Process"]
+      customer_number:
+        type: integer
+        references: customers.customer_number
+        description: Customer who placed the order.
+      comments:
+        type: text
+        expose: false
+        reason: Free text; low reporting value and an untrusted-text injection surface.
+
+  order_details:
+    description: Order line items, one row per product on an order. Revenue lives here.
+    columns:
+      order_number:
+        type: integer
+        primary_key: true
+        references: orders.order_number
+        description: Order this line belongs to.
+      product_code:
+        type: varchar(15)
+        primary_key: true
+        references: products.product_code
+        description: Product ordered.
+      quantity_ordered:
+        type: integer
+        description: Units ordered on this line.
+      price_each:
+        type: numeric(10,2)
+        description: Selling price per unit on this line in USD (can differ from products.msrp).
+      order_line_number:
+        type: smallint
+        description: Position of the line within the order.

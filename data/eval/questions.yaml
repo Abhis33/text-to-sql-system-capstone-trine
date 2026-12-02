@@ -1,0 +1,120 @@
+# Functional benchmark for execution accuracy (project plan, Objective 3).
+#
+# Target: 30 questions, mix filtering 5 / sorting_top_n 5 / aggregation 5 / date 5 / joins 10,
+# and at least 80% execution accuracy (24 of 30).
+#
+# STATUS: seed set of 11. Add questions until `nl2sql eval check` shows 30/30 with the target mix.
+#
+# Rules for adding questions
+#   * gold_sql must pass the same validator and read-only role the agent uses (it is checked).
+#   * Business terms follow the glossary in config/catalog.yaml, e.g. revenue excludes orders
+#     whose status is 'Cancelled'.
+#   * Avoid ties at a top-N cutoff and empty results (the check warns about empties).
+#   * Relative dates ("last quarter") assume the reference date below.
+#   * order_matters: true only when the question asks for a ranking or an explicit order.
+#   * Do not edit a gold query after seeing a model's results without recording why in `notes`;
+#     tuning the benchmark to the system invalidates the accuracy figure.
+
+reference_date: "2005-06-01"
+
+questions:
+  # ---- filtering ------------------------------------------------------------------------
+  - id: F-01
+    category: filtering
+    question: Which customers are located in Germany?
+    gold_sql: |
+      SELECT customer_name FROM customers WHERE country = 'Germany'
+
+  - id: F-02
+    category: filtering
+    question: Which products have a suggested retail price (MSRP) above $150?
+    gold_sql: |
+      SELECT product_name FROM products WHERE msrp > 150
+
+  # ---- sorting / top-N ------------------------------------------------------------------
+  - id: S-01
+    category: sorting_top_n
+    question: What are the five most expensive products by MSRP?
+    gold_sql: |
+      SELECT product_name, msrp FROM products ORDER BY msrp DESC LIMIT 5
+    order_matters: true
+
+  - id: S-02
+    category: sorting_top_n
+    question: Which three products have the lowest stock, and how many units are in stock?
+    gold_sql: |
+      SELECT product_name, quantity_in_stock FROM products ORDER BY quantity_in_stock ASC LIMIT 3
+    order_matters: true
+
+  # ---- aggregation ----------------------------------------------------------------------
+  - id: A-01
+    category: aggregation
+    question: How many orders have been placed in total?
+    gold_sql: |
+      SELECT COUNT(*) FROM orders
+
+  - id: A-02
+    category: aggregation
+    question: What is the average buy price of the products in each product line?
+    gold_sql: |
+      SELECT product_line, AVG(buy_price) FROM products GROUP BY product_line
+
+  # ---- date based -----------------------------------------------------------------------
+  - id: D-01
+    category: date
+    question: How many orders were placed in 2004?
+    gold_sql: |
+      SELECT COUNT(*) FROM orders
+      WHERE order_date >= DATE '2004-01-01' AND order_date < DATE '2005-01-01'
+
+  - id: D-02
+    category: date
+    question: What was our total revenue last quarter?
+    notes: With reference date 2005-06-01 the last quarter is Q1 2005. Revenue excludes cancelled orders.
+    gold_sql: |
+      SELECT SUM(od.quantity_ordered * od.price_each)
+      FROM order_details od
+      JOIN orders o ON o.order_number = od.order_number
+      WHERE o.status <> 'Cancelled'
+        AND o.order_date >= DATE '2005-01-01' AND o.order_date < DATE '2005-04-01'
+
+  # ---- multi-table joins ----------------------------------------------------------------
+  - id: J-01
+    category: joins
+    question: What are the top 5 products by revenue?
+    gold_sql: |
+      SELECT p.product_name, SUM(od.quantity_ordered * od.price_each) AS revenue
+      FROM order_details od
+      JOIN products p ON p.product_code = od.product_code
+      JOIN orders o ON o.order_number = od.order_number
+      WHERE o.status <> 'Cancelled'
+      GROUP BY p.product_name
+      ORDER BY revenue DESC
+      LIMIT 5
+    order_matters: true
+
+  - id: J-02
+    category: joins
+    question: Which sales rep manages the most customers? Show their first name, last name and number of customers.
+    gold_sql: |
+      SELECT e.first_name, e.last_name, COUNT(*) AS customers
+      FROM customers c
+      JOIN employees e ON e.employee_number = c.sales_rep_employee_number
+      GROUP BY e.employee_number, e.first_name, e.last_name
+      ORDER BY customers DESC
+      LIMIT 1
+    order_matters: true
+
+  - id: J-03
+    category: joins
+    question: Which five countries have the highest revenue from their customers?
+    gold_sql: |
+      SELECT c.country, SUM(od.quantity_ordered * od.price_each) AS revenue
+      FROM customers c
+      JOIN orders o ON o.customer_number = c.customer_number
+      JOIN order_details od ON od.order_number = o.order_number
+      WHERE o.status <> 'Cancelled'
+      GROUP BY c.country
+      ORDER BY revenue DESC
+      LIMIT 5
+    order_matters: true

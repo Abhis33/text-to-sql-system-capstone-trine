@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nl2sql-capstone"
+version = "0.1.0"
+description = "Natural language to SQL query engine for business reporting (Trine University IS 5803 capstone)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openai-agents>=0.26,<0.27",
+    "sqlglot>=30.35,<31",
+    "psycopg[binary]>=3.3,<4",
+    "pydantic>=2.0",
+    "pandas>=2.2",
+    "plotly>=6",
+    "streamlit>=1.50",
+    "typer>=0.12",
+    "python-dotenv>=1.0",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+nl2sql = "nl2sql.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nl2sql"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "app"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# `ruff format` wraps code to line-length; long SQL strings and messages are allowed to run over.
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "db: needs the Postgres container (docker compose up -d && nl2sql data load)",
+    "llm: calls the OpenAI API and costs money; never run by default",
+]
