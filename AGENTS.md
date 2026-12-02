@@ -12,6 +12,33 @@ It is a prototype to be **evaluated** (execution accuracy, security, latency), n
 Scope: this repository only. Instructions in parent-directory `AGENTS.md` files (for example about
 Unity) do not apply here.
 
+## Current state (keep this section up to date)
+
+Last updated: 2026-12-02.
+
+**Working**
+- ClassicModels data is loaded into PostgreSQL 16 in Docker (`127.0.0.1:5433`) behind a read-only role.
+- Validator, column-level grants, read-only sessions, timeout and row cap are in place. All 10 predefined
+  security cases are blocked at the validator level (9 of 10 also by PostgreSQL itself).
+- The agent has been run live once ("top 5 products by revenue"): correct rows, validator passed first try.
+- Streamlit UI is built and tested headlessly; it has not yet been looked at in a browser with live answers.
+- Evaluation harness works; the oracle self-test (gold SQL) scores 100%.
+- 166 tests pass, lint is clean. Everything is committed on `main` (no remote yet).
+
+**Not done**
+- Benchmark has 11 of 30 questions (target mix: filtering 5, sorting 5, aggregation 5, date 5, joins 10).
+- No baseline accuracy run yet, so there is no accuracy number.
+- End-to-end security run through the live agent (`nl2sql eval security --agent`).
+- Usability study (at least 5 participants), final report and presentation.
+
+**Known issues and notes**
+- The strict accuracy metric penalises extra columns; the live agent added an unrequested `product_code`.
+  Word benchmark questions so the expected columns are explicit, and report the lenient figure alongside.
+- `.env` holds the user's OpenAI key and is git-ignored. Never commit or print it.
+
+**Rule:** whenever you finish work that changes any of the above (a feature built, a test count, a benchmark
+milestone, a new known issue), update this section and the README status table in the same change.
+
 ## Commands
 
 The machine's default `python3` may be too old. Always use the project venv (`.venv/bin/...`).
@@ -91,7 +118,10 @@ The capstone's headline number is execution accuracy on 30 questions (target 80%
 ## Conventions
 
 - Python 3.10+, `from __future__ import annotations`, type hints, `ruff` (line length 100).
-- Short modules; comments explain why, not what. Keep error messages free of hidden schema names.
+- **Always comment the code you write.** Every module starts with a docstring saying its job; every
+  function and class gets a short docstring; any non-obvious line gets a comment saying *why* it is
+  there. Do not rewrite other people's existing comments unless your change makes them wrong.
+- Short modules. Keep error messages free of hidden schema names.
 - Do not add dependencies without asking. `sqlglot` (30.x) and `openai-agents` (0.26.x) are pinned
   deliberately; their behavior changes between releases and the test suite is the safety net.
 
@@ -108,3 +138,67 @@ The capstone's headline number is execution accuracy on 30 questions (target 80%
 
 Changing the exposure policy or database grants, adding dependencies, running paid evaluations,
 changing the benchmark question set after a run, committing evaluation results, or `docker compose down -v`.
+
+Commit directly to `main` (the user is the sole developer), but only when asked.
+
+## Behavioral Guidelines
+
+Behavioral guidelines to reduce common LLM coding mistakes.
+
+**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+
+### 1. Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing:
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+### 2. Simplicity First
+
+**Minimum code that solves the problem. Nothing speculative.**
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+### 3. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+### 4. Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Transform tasks into verifiable goals:
+- "Add validation" → "Write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "Write a test that reproduces it, then make it pass"
+- "Refactor X" → "Ensure tests pass before and after"
+
+For multi-step tasks, state a brief plan:
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
