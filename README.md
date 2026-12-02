@@ -150,7 +150,7 @@ db/schema.sql           PostgreSQL schema
 data/eval/              benchmark questions and the 10 security cases
 src/nl2sql/             validator, database, agent, service, dataset loader, evaluation, CLI
 app/streamlit_app.py    chat UI
-tests/                  166 tests; fake_model.py scripts the LLM so the real SDK loop runs offline
+tests/                  165 tests; fake_model.py scripts the LLM so the real SDK loop runs offline
 docs/                   architecture and dataset notes
 AGENTS.md               instructions for AI coding agents working on this repo
 ```

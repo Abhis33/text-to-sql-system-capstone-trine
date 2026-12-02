@@ -74,7 +74,6 @@ def test_real_catalog_hides_what_the_policy_says(catalog: Catalog) -> None:
     } & set(exposed["customers"])
     assert not {"email", "extension"} & set(exposed["employees"])
     assert "comments" not in exposed["orders"]
-    assert catalog.grants() == exposed
 
 
 def test_every_hidden_item_has_a_reason(catalog: Catalog) -> None:

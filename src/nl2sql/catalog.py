@@ -72,10 +72,6 @@ class Catalog:
         """{table: [exposed columns]} for every table with at least one exposed column."""
         return {t.name: [c.name for c in t.exposed_columns] for t in self.exposed_tables}
 
-    def grants(self) -> dict[str, list[str]]:
-        """Column-level SELECT grants for the read-only role. Identical to the exposed schema."""
-        return self.exposed_schema()
-
     # ---- prompt text --------------------------------------------------------------------
     def schema_prompt(self) -> str:
         """Schema and business definitions as shown to the model. Hidden items never appear."""

@@ -124,10 +124,11 @@ def test_clarifying_question_is_returned_without_running_sql(service) -> None:
 
 def test_history_reaches_the_model(service) -> None:
     model = script(service, final("needs_clarification", "Which year?", None))
-    service.ask("and for 2004?", history=[
+    history = [
         {"role": "user", "content": "How many orders in 2003?"},
         {"role": "assistant", "content": "There were 144 orders in 2003."},
-    ])  # fmt: skip
+    ]
+    service.ask("and for 2004?", history=history)
     sent = str(model.requests[0]["input"])
     assert "How many orders in 2003?" in sent and "and for 2004?" in sent
 

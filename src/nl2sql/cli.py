@@ -57,7 +57,7 @@ def data_status() -> None:
     import psycopg
 
     from nl2sql import dataset
-    from nl2sql.database import QueryFailed, QueryRejected, ReadOnlyDatabase
+    from nl2sql.database import ReadOnlyDatabase
     from nl2sql.validator import SqlValidator
 
     settings, catalog = _load()
@@ -82,7 +82,6 @@ def data_status() -> None:
         typer.echo(
             f"direct DELETE as read-only role is refused by PostgreSQL: {type(exc).__name__}"
         )
-    _ = (QueryFailed, QueryRejected)
 
 
 # ---- inspection -------------------------------------------------------------------------

@@ -35,10 +35,6 @@ class QueryRejected(Exception):
 class QueryFailed(Exception):
     """The database could not run (or refused) SQL that passed validation."""
 
-    def __init__(self, message: str, *, timed_out: bool = False) -> None:
-        super().__init__(message)
-        self.timed_out = timed_out
-
 
 @dataclass(frozen=True)
 class QueryResult:
@@ -114,8 +110,7 @@ class ReadOnlyDatabase:
         except pg_errors.QueryCanceled as exc:
             raise QueryFailed(
                 f"The query was stopped after {timeout / 1000:g}s. Make it cheaper "
-                "(filter earlier, aggregate, avoid cartesian joins).",
-                timed_out=True,
+                "(filter earlier, aggregate, avoid cartesian joins)."
             ) from exc
         except pg_errors.InsufficientPrivilege as exc:
             raise QueryFailed(

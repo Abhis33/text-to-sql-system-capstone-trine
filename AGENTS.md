@@ -23,7 +23,7 @@ Last updated: 2026-12-02.
 - The agent has been run live once ("top 5 products by revenue"): correct rows, validator passed first try.
 - Streamlit UI is built and tested headlessly; it has not yet been looked at in a browser with live answers.
 - Evaluation harness works; the oracle self-test (gold SQL) scores 100%.
-- 166 tests pass, lint is clean. Everything is committed on `main` (no remote yet).
+- 165 tests pass, lint is clean. Everything is committed on `main` (no remote yet).
 
 **Not done**
 - Benchmark has 11 of 30 questions (target mix: filtering 5, sorting 5, aggregation 5, date 5, joins 10).

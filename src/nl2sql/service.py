@@ -160,9 +160,9 @@ class AnalyticsService:
         else:
             self._fill(answer, run.final_output, state)
             usage = run.context_wrapper.usage
-            answer.requests, answer.input_tokens, answer.output_tokens = (
-                usage.requests, usage.input_tokens, usage.output_tokens,
-            )  # fmt: skip
+            answer.requests = usage.requests
+            answer.input_tokens = usage.input_tokens
+            answer.output_tokens = usage.output_tokens
         answer.attempts = list(state.attempts)
         answer.latency_s = time.perf_counter() - started
         return answer

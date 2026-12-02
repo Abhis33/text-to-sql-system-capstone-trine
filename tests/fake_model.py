@@ -37,10 +37,20 @@ class ScriptedModel(Model):
         self.requests: list[dict[str, Any]] = []  # what the SDK sent, for assertions
         self._calls = 0
 
-    async def get_response(  # noqa: PLR0913 - signature fixed by the SDK
-        self, system_instructions, input, model_settings, tools, output_schema, handoffs, tracing,
-        *, previous_response_id=None, conversation_id=None, prompt=None,
-    ) -> ModelResponse:  # fmt: skip
+    async def get_response(  # signature is fixed by the SDK's Model interface
+        self,
+        system_instructions,
+        input,
+        model_settings,
+        tools,
+        output_schema,
+        handoffs,
+        tracing,
+        *,
+        previous_response_id=None,
+        conversation_id=None,
+        prompt=None,
+    ) -> ModelResponse:
         self.requests.append(
             {"instructions": system_instructions, "input": input, "tools": [t.name for t in tools]}
         )

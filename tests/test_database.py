@@ -114,9 +114,8 @@ def test_runaway_query_is_stopped_by_the_statement_timeout(db, settings, validat
     cross_join = (
         "SELECT COUNT(*) FROM order_details a, order_details b, order_details c"  # ~2.7e10 rows
     )
-    with pytest.raises(QueryFailed) as err:
+    with pytest.raises(QueryFailed, match="was stopped after"):
         quick.run(cross_join)
-    assert err.value.timed_out
 
 
 def test_row_cap_truncates_without_fetching_everything(db) -> None:

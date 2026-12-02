@@ -79,7 +79,6 @@ class Violation:
 class ValidationResult:
     sql: str | None  # normalized SQL to execute; None unless ok
     violations: tuple[Violation, ...] = ()
-    tables: tuple[str, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -176,15 +175,13 @@ class SqlValidator:
         self._check_nodes(root, found)
         self._check_tables(root, found)
         if found.violations:  # column analysis needs valid tables
-            return ValidationResult(None, tuple(found.violations), tuple(sorted(found.tables)))
+            return ValidationResult(None, tuple(found.violations))
         self._check_columns(root, found)
         self._check_stars(root, found)
         if found.violations:
-            return ValidationResult(None, tuple(found.violations), tuple(sorted(found.tables)))
+            return ValidationResult(None, tuple(found.violations))
 
-        return ValidationResult(
-            root.sql(dialect=DIALECT, comments=False), (), tuple(sorted(found.tables))
-        )
+        return ValidationResult(root.sql(dialect=DIALECT, comments=False))
 
     # ---- individual checks --------------------------------------------------------------
     def _check_nodes(self, root: exp.Expression, found: _Findings) -> None:
@@ -249,7 +246,6 @@ class SqlValidator:
                     Code.TABLE_NOT_AVAILABLE, f"Table '{node.name}' is not available for reporting."
                 )
                 continue
-            found.tables.add(table.name)
         if refs > self.policy.max_table_refs:
             found.add(
                 Code.TOO_COMPLEX,
@@ -305,7 +301,6 @@ class SqlValidator:
 @dataclass
 class _Findings:
     violations: list[Violation] = field(default_factory=list)
-    tables: set[str] = field(default_factory=set)
 
     def add(self, code: Code, message: str) -> None:
         violation = Violation(code, message)

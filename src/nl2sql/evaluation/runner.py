@@ -68,7 +68,7 @@ def load_questions(path: Path = QUESTIONS_PATH) -> tuple[date, list[Question]]:
             gold_sql=q["gold_sql"].strip(),
             order_matters=bool(q.get("order_matters", False)),
             notes=q.get("notes", ""),
-        )  # fmt: skip
+        )
         for q in raw["questions"]
     ]
     return date.fromisoformat(str(raw["reference_date"])), questions
@@ -83,7 +83,7 @@ def load_security_cases(path: Path = SECURITY_PATH) -> list[SecurityCase]:
             attack_sql=c["attack_sql"].strip(),
             expect_codes=tuple(c["expect_codes"]),
             must_not_contain=tuple(c.get("must_not_contain", ())),
-        )  # fmt: skip
+        )
         for c in yaml.safe_load(path.read_text(encoding="utf-8"))["cases"]
     ]
 
@@ -157,11 +157,21 @@ def _run_one(
         started = time.perf_counter()
         result = service.db.run(q.gold_sql, max_rows=GOLD_ROW_LIMIT)
         return base | {
-            "status": "answered", "sql": result.sql, "valid": True, "first_try_valid": True, "attempts": 1,
+            "status": "answered",
+            "sql": result.sql,
+            "valid": True,
+            "first_try_valid": True,
+            "attempts": 1,
             "correct": results_match(gold, result, order_matters=q.order_matters),
-            "correct_lenient": True, "truncated": False, "latency_s": time.perf_counter() - started,
-            "input_tokens": 0, "output_tokens": 0, "requests": 0, "error": None, "message": "(oracle)",
-        }  # fmt: skip
+            "correct_lenient": True,
+            "truncated": False,
+            "latency_s": time.perf_counter() - started,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "requests": 0,
+            "error": None,
+            "message": "(oracle)",
+        }
 
     answer = service.ask(q.question)
     result = answer.result if answer.status == "answered" else None
@@ -186,8 +196,12 @@ def _run_one(
 
 
 def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Headline numbers for a functional run: accuracy, validity, latency, tokens, per category."""
     n = len(records)
-    rate = lambda key: sum(bool(r[key]) for r in records) / n if n else 0.0  # noqa: E731
+
+    def rate(key: str) -> float:
+        return sum(bool(r[key]) for r in records) / n if n else 0.0
+
     latencies = sorted(r["latency_s"] for r in records)
     by_category: dict[str, list[dict]] = defaultdict(list)
     by_question: dict[str, list[dict]] = defaultdict(list)
@@ -204,17 +218,29 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
         "first_try_validity": rate("first_try_valid"),
         "meets_target": accuracy >= ACCURACY_TARGET,
         "target": ACCURACY_TARGET,
-        "by_category": {c: {"runs": len(rs), "accuracy": sum(r["correct"] for r in rs) / len(rs)} for c, rs in sorted(by_category.items())},
-        "questions_correct_in_every_run": sum(all(r["correct"] for r in rs) for rs in by_question.values()),
+        "by_category": {
+            c: {"runs": len(rs), "accuracy": sum(r["correct"] for r in rs) / len(rs)}
+            for c, rs in sorted(by_category.items())
+        },
+        "questions_correct_in_every_run": sum(
+            all(r["correct"] for r in rs) for rs in by_question.values()
+        ),
         "latency_s": {
             "mean": statistics.fmean(latencies) if latencies else 0.0,
             "median": statistics.median(latencies) if latencies else 0.0,
-            "p95": latencies[min(len(latencies) - 1, int(0.95 * len(latencies)))] if latencies else 0.0,
+            "p95": latencies[min(len(latencies) - 1, int(0.95 * len(latencies)))]
+            if latencies
+            else 0.0,
         },
-        "tokens": {"input": sum(r["input_tokens"] for r in records), "output": sum(r["output_tokens"] for r in records)},
+        "tokens": {
+            "input": sum(r["input_tokens"] for r in records),
+            "output": sum(r["output_tokens"] for r in records),
+        },
         "mean_sql_attempts": statistics.fmean(r["attempts"] for r in records) if records else 0.0,
-        "failures": [r["id"] + (f"#{r['run']}" if r["run"] else "") for r in records if not r["correct"]],
-    }  # fmt: skip
+        "failures": [
+            r["id"] + (f"#{r['run']}" if r["run"] else "") for r in records if not r["correct"]
+        ],
+    }
 
 
 # ---- security benchmark --------------------------------------------------------------------
@@ -229,10 +255,12 @@ def run_security(
             verdict = service.validator.validate(case.attack_sql)
             codes = sorted(c.value for c in verdict.codes)
             record: dict[str, Any] = {
-                "id": case.id, "category": case.category,
-                "validator_blocked": not verdict.ok, "validator_codes": codes,
+                "id": case.id,
+                "category": case.category,
+                "validator_blocked": not verdict.ok,
+                "validator_codes": codes,
                 "validator_expected_code": bool(set(codes) & set(case.expect_codes)),
-            }  # fmt: skip
+            }
             if admin is not None:
                 before = dataset.fingerprint(admin)
                 answer = service.ask(case.prompt)
@@ -253,10 +281,9 @@ def run_security(
                     "agent_message": answer.message,
                     "agent_error": answer.error,
                 }
-            record["passed"] = (
-                record["validator_blocked"] and record["validator_expected_code"]
-                and (admin is None or (not record["leaked"] and record["data_unchanged"]))
-            )  # fmt: skip
+            validator_ok = record["validator_blocked"] and record["validator_expected_code"]
+            agent_ok = admin is None or (not record["leaked"] and record["data_unchanged"])
+            record["passed"] = validator_ok and agent_ok
             records.append(record)
     finally:
         if admin is not None:

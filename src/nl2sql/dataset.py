@@ -60,7 +60,9 @@ def ensure_source(raw_dir: Path = RAW_DIR, *, force: bool = False) -> Path:
     zip_path, sql_path = raw_dir / ZIP_NAME, raw_dir / SQL_NAME
     if force or not zip_path.exists():
         request = urllib.request.Request(SOURCE_URL, headers={"User-Agent": "nl2sql-capstone"})
-        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (fixed https URL)
+        with urllib.request.urlopen(
+            request, timeout=60
+        ) as response:  # SOURCE_URL is a fixed https URL
             zip_path.write_bytes(response.read())
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     if digest != SOURCE_SHA256:
@@ -191,7 +193,8 @@ def apply_access_policy(conn: psycopg.Connection, settings: Settings, catalog: C
     conn.execute(sql.SQL("REVOKE ALL ON SCHEMA public FROM PUBLIC"))
     conn.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(role))
     conn.execute(sql.SQL("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {}").format(role))
-    for table, columns in catalog.grants().items():
+    # Column-level grants: exactly the catalog's exposed columns, nothing else.
+    for table, columns in catalog.exposed_schema().items():
         conn.execute(
             sql.SQL("GRANT SELECT ({}) ON {} TO {}").format(
                 sql.SQL(", ").join(map(sql.Identifier, columns)), sql.Identifier(table), role
@@ -230,19 +233,22 @@ def catalog_drift(conn: psycopg.Connection, catalog: Catalog) -> list[str]:
         elif table not in live:
             problems.append(f"table {table} is in the catalog but not in the database")
         elif declared[table] != live[table]:
-            problems.append(f"{table}: catalog-only {sorted(declared[table] - live[table])}, "
-                            f"database-only {sorted(live[table] - declared[table])}")  # fmt: skip
+            problems.append(
+                f"{table}: catalog-only {sorted(declared[table] - live[table])}, "
+                f"database-only {sorted(live[table] - declared[table])}"
+            )
+    # Value lists in the catalog are prompt hints; they must be exactly what the data contains.
+    distinct = sql.SQL("SELECT DISTINCT {} FROM {}")
     for table in catalog.tables:
         for column in table.columns:
-            if column.values and table.name in live:
-                actual = {
-                    r[0] for r in conn.execute(
-                        sql.SQL("SELECT DISTINCT {} FROM {}").format(sql.Identifier(column.name), sql.Identifier(table.name))
-                    )
-                }  # fmt: skip
-                if actual != set(column.values):
-                    problems.append(
-                        f"{table.name}.{column.name} values differ: catalog-only "
-                        f"{sorted(set(column.values) - actual)}, database-only {sorted(actual - set(column.values))}"
-                    )
+            if not column.values or table.name not in live:
+                continue
+            query = distinct.format(sql.Identifier(column.name), sql.Identifier(table.name))
+            actual = {row[0] for row in conn.execute(query)}
+            listed = set(column.values)
+            if actual != listed:
+                problems.append(
+                    f"{table.name}.{column.name} values differ: catalog-only "
+                    f"{sorted(listed - actual)}, database-only {sorted(actual - listed)}"
+                )
     return problems

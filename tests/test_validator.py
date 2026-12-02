@@ -181,13 +181,14 @@ def test_additional_attacks_are_blocked(validator: SqlValidator, name: str) -> N
 
 def test_messages_do_not_reveal_hidden_schema(validator: SqlValidator, catalog) -> None:
     """The validator must not be an oracle for hidden names the caller did not already type."""
-    hidden = {c.name for t in catalog.tables for c in t.columns if not (t.expose and c.expose)} - {
-        "phone",
-        "credit_limit",
-        "email",
-        "amount",
-        "customer_number",
-    }  # names that also exist exposed or are typed
+    # Identifier-style names (with an underscore) are unambiguous in free text.
+    hidden = {
+        c.name
+        for t in catalog.tables
+        for c in t.columns
+        if not (t.expose and c.expose) and "_" in c.name
+    }
+    assert "credit_limit" in hidden  # guard: the set is not accidentally empty
     for sql in ("SELECT * FROM customers", "SELECT c.* FROM customers c", "SELECT * FROM offices"):
         message = validator.validate(sql).message
         assert not any(name in message for name in hidden), message
@@ -196,17 +197,8 @@ def test_messages_do_not_reveal_hidden_schema(validator: SqlValidator, catalog) 
 def test_normalized_sql_is_regenerated_not_echoed(validator: SqlValidator) -> None:
     verdict = validator.validate("select  order_number   from ORDERS /* c */ limit 3 ;")
     assert verdict.ok
-    assert (
-        verdict.sql == "SELECT order_number FROM ORDERS LIMIT 3"
-        or verdict.sql.lower() == "select order_number from orders limit 3"
-    )
-
-
-def test_reports_the_tables_a_query_touches(validator: SqlValidator) -> None:
-    verdict = validator.validate(
-        "SELECT 1 FROM orders o JOIN customers c ON c.customer_number = o.customer_number"
-    )
-    assert verdict.tables == ("customers", "orders")
+    # Spacing, the comment and the trailing semicolon are gone; the keywords are re-emitted.
+    assert verdict.sql == "SELECT order_number FROM ORDERS LIMIT 3"
 
 
 def test_validator_fails_closed_on_internal_error(validator: SqlValidator, monkeypatch) -> None:
