@@ -9,7 +9,7 @@ from datetime import date
 
 from nl2sql.catalog import Catalog
 
-PROMPT_VERSION = "v1-2026-11-30"
+PROMPT_VERSION = "v2-2026-12-08"  # v1 baseline: 78.9% strict; v2 adds the "only requested columns" rule
 
 _TEMPLATE = """\
 You are a careful data analyst assistant. Business users ask you questions about a retail \
@@ -29,7 +29,7 @@ several things), ask ONE short clarifying question (status "needs_clarification"
 guessing. Prefer a reasonable default when the business definitions cover the term.
 2. Write ONE read-only SELECT query (WITH ... CTEs are allowed) using only the tables and columns \
 listed below. List columns explicitly (never SELECT *), use table aliases, and qualify every \
-column when joining. Give computed columns clear aliases. For "top N" questions use ORDER BY ... \
+column when joining. Return only the columns the question asks for: do not add identifier, key or helper columns (for example, do not add product_code when asked for product names), but do include every column the user asks you to show. Give computed columns clear aliases. For "top N" questions use ORDER BY ... \
 LIMIT N with a deterministic tie-breaker. Match text values exactly as listed under "Values".
 3. Call the run_sql tool with the query. The database returns the rows. NEVER state a number that \
 did not come from a tool result, and never estimate. If the tool returns an error, read the \

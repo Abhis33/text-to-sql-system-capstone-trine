@@ -19,10 +19,11 @@ from typing import Any, Literal
 from agents import RunConfig, Runner
 from agents.exceptions import MaxTurnsExceeded
 from agents.models import get_default_model
+from dotenv import load_dotenv
 
 from nl2sql.agent import AgentReply, RunState, SqlAttempt, build_agent
 from nl2sql.catalog import Catalog
-from nl2sql.config import Settings
+from nl2sql.config import PROJECT_ROOT, Settings
 from nl2sql.database import QueryResult, ReadOnlyDatabase
 from nl2sql.prompts import PROMPT_VERSION
 from nl2sql.validator import SqlValidator
@@ -83,6 +84,8 @@ def _background_loop() -> _BackgroundLoop:
 
 
 def missing_api_key() -> bool:
+    """True when no OpenAI key is configured. Loads .env first so the CLI can check before building a service."""
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
     return not os.environ.get("OPENAI_API_KEY")
 
 

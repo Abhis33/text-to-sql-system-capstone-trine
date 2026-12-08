@@ -158,6 +158,24 @@ def test_runaway_loop_is_stopped(service, settings) -> None:
 
 
 def test_missing_api_key_is_reported_not_raised(service, monkeypatch) -> None:
+    from nl2sql import service as service_module
+
     monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setattr(service_module, "load_dotenv", lambda *a, **k: None)  # ignore the real .env
     answer = service.ask("anything")
     assert answer.status == "error" and answer.error == "missing_api_key"
+
+
+def test_api_key_check_reads_the_dotenv_file(monkeypatch) -> None:
+    """Regression: the CLI checked for the key before .env was loaded and wrongly said it was missing."""
+    import os
+
+    from nl2sql import service as service_module
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(
+        service_module,
+        "load_dotenv",
+        lambda *a, **k: os.environ.update(OPENAI_API_KEY="from-dotenv"),
+    )
+    assert service_module.missing_api_key() is False
