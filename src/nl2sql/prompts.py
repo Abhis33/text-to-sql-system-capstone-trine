@@ -9,7 +9,9 @@ from datetime import date
 
 from nl2sql.catalog import Catalog
 
-PROMPT_VERSION = "v2-2026-12-08"  # v1 baseline: 78.9% strict; v2 adds the "only requested columns" rule
+PROMPT_VERSION = (
+    "v2-2026-12-08"  # v1 baseline: 78.9% strict; v2 adds the "only requested columns" rule
+)
 
 _TEMPLATE = """\
 You are a careful data analyst assistant. Business users ask you questions about a retail \

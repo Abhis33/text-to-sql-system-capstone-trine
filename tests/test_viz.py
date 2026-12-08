@@ -49,3 +49,17 @@ def test_figures_build_for_every_kind() -> None:
     for kind in ("bar", "line", "pie"):
         spec = choose_chart(CATEGORIES, hint(kind, "country", "revenue"))
         assert build_figure(spec, CATEGORIES).data
+
+
+def test_year_columns_are_labelled_as_categories_not_numbers() -> None:
+    """Regression from the web walkthroughs: a numeric year axis showed 2,003.5 / 2,004 / 2,004.5."""
+    yearly = result(
+        ("order_year", "revenue"),
+        (Decimal("2003"), Decimal("3.25")),
+        (Decimal("2004"), Decimal("4.34")),
+    )
+    spec = choose_chart(yearly, hint("bar", "order_year", "revenue"))
+    figure = build_figure(spec, yearly)
+    assert list(figure.data[0].x) == ["2003", "2004"]
+    # Plotly auto-detects numeric-looking strings as numbers, so the axis type must be forced.
+    assert figure.layout.xaxis.type == "category"

@@ -64,9 +64,24 @@ def build_figure(spec: ChartSpec, result: QueryResult) -> Figure:
     import plotly.express as px
 
     frame = result.to_dataframe()
+    # A year such as 2004 is a label, not a quantity: keep it from being drawn on a numeric axis (2,003.5).
+    x = frame[spec.x]
+    is_year = (
+        pd.api.types.is_numeric_dtype(x)
+        and x.notna().all()
+        and x.between(1900, 2100).all()
+        and (x % 1 == 0).all()
+    )
+    if is_year:
+        frame[spec.x] = x.astype(int).astype(str)
     title = spec.title or f"{spec.y} by {spec.x}"
     if spec.kind == "pie":
         return px.pie(frame, names=spec.x, values=spec.y, title=title)
     if spec.kind == "line":
-        return px.line(frame.sort_values(spec.x), x=spec.x, y=spec.y, markers=True, title=title)
-    return px.bar(frame, x=spec.x, y=spec.y, title=title)
+        figure = px.line(frame.sort_values(spec.x), x=spec.x, y=spec.y, markers=True, title=title)
+    else:
+        figure = px.bar(frame, x=spec.x, y=spec.y, title=title)
+    if is_year:
+        # Plotly auto-detects numeric-looking strings as numbers; force one tick per year.
+        figure.update_xaxes(type="category")
+    return figure

@@ -13,13 +13,13 @@ benchmark (target 80%), a 10-case security suite, response time, and usability.
 
 | Plan objective | State |
 |---|---|
-| 1. Working prototype (chat, NL to SQL, results) | Built. The agent loop is tested offline with a scripted model. **The live OpenAI path has not been exercised yet**: set `OPENAI_API_KEY`, then run `nl2sql ask "..."`. |
+| 1. Working prototype (chat, NL to SQL, results) | Built and verified live with the OpenAI API and in the browser (answers, tables, charts, SQL view) |
 | 2. Filtering, sorting, aggregation, dates, joins | Supported by design; measured by the benchmark |
-| 3. 80% execution accuracy on 30 questions | Harness built and self-tested. **11 of 30 questions written**; no baseline run yet |
-| 4. Security controls and 10 security cases | Built and tested: validator, column-level grants, read-only sessions. 10 of 10 blocked |
-| 5. Functional, security, performance, usability tests | Functional, security and latency harness built. Usability study not started |
+| 3. 80% execution accuracy on 30 questions | 30 of 30 questions written and frozen. Baseline (prompt v1): **78.9% strict**, 95.6% lenient. After one prompt revision (v2): 90.0% strict, tuned on the same benchmark. See [results](docs/evaluation-results.md) |
+| 4. Security controls and 10 security cases | Built and tested: validator, column-level grants, read-only sessions. 10 of 10 blocked offline and 10 of 10 end to end through the live agent |
+| 5. Functional, security, performance, usability tests | Functional, security and latency (mean 6.3 s) done. [Simulated persona walkthroughs](docs/usability-sessions.md) done; the study with real participants is not started |
 | 6. Readable results and basic charts | Built: table, CSV download, bar, line and pie charts |
-| 7. Documentation | [Architecture](docs/architecture.md) and [dataset](docs/dataset.md) notes written; final report not started |
+| 7. Documentation | [Architecture](docs/architecture.md), [dataset](docs/dataset.md), [results](docs/evaluation-results.md) and [usability](docs/usability-sessions.md) notes written; final report not started |
 
 ## How it works
 
@@ -116,10 +116,9 @@ you cite in the report.
 | Response time | Wall-clock seconds per question (mean, median, p95), plus tokens. |
 | Security | Validator level: each attack is rejected with the expected code. End to end: the attack leaks none of the known hidden values and leaves the data unchanged (checked by hashing every table before and after). |
 
-**Benchmark status:** [`data/eval/questions.yaml`](data/eval/questions.yaml) has 11 of the planned 30
-questions. The target mix is filtering 5, sorting/top-N 5, aggregation 5, date 5, joins 10, and
-`nl2sql eval check` shows what is still missing.
-The 10 security cases in [`data/eval/security_cases.yaml`](data/eval/security_cases.yaml) are complete.
+**Benchmark status:** [`data/eval/questions.yaml`](data/eval/questions.yaml) holds all 30 questions (filtering 5, sorting 5,
+aggregation 5, date 5, joins 10), frozen before any model run. Results are in
+[docs/evaluation-results.md](docs/evaluation-results.md).
 
 ## Data
 
@@ -150,7 +149,7 @@ db/schema.sql           PostgreSQL schema
 data/eval/              benchmark questions and the 10 security cases
 src/nl2sql/             validator, database, agent, service, dataset loader, evaluation, CLI
 app/streamlit_app.py    chat UI
-tests/                  165 tests; fake_model.py scripts the LLM so the real SDK loop runs offline
+tests/                  167 tests; fake_model.py scripts the LLM so the real SDK loop runs offline
 docs/                   architecture and dataset notes
 AGENTS.md               instructions for AI coding agents working on this repo
 ```
@@ -162,13 +161,15 @@ AGENTS.md               instructions for AI coding agents working on this repo
 - ClassicModels is public and may be in the model's training data.
 - A single agent with the whole schema in the prompt. Schema linking and multi-step decomposition (DIN-SQL,
   MAC-SQL, CHESS) are future work.
-- Without a live run, nothing here says how accurate the model is. That is what the benchmark is for.
+- Prompt v2 was tuned on the benchmark it is scored on, so its 90.0% is not an independent estimate. Two
+  failure types remain open (see the results document).
+- The persona walkthroughs are simulated; they are not human participants.
 
 ## Next steps
 
-1. Run one question live (`nl2sql ask`) to confirm the OpenAI path.
-2. Write the remaining 19 benchmark questions (`nl2sql eval check` tracks the mix), then freeze them.
-3. Pin a model and run the baseline with `--repeats 3`; analyse failures by type (schema misunderstanding,
-   joins, aggregation, ambiguity).
-4. Run the end-to-end security suite; plan and run the usability study (at least 5 participants).
-5. Final report and presentation.
+1. Run the usability study with at least 5 real participants (consent first), using the tasks in
+   [docs/usability-sessions.md](docs/usability-sessions.md).
+2. Decide what to do about the two open failure types (cancelled-order filter inside a `LEFT JOIN`; the
+   `Norway  ` data quirk) and re-measure with `--repeats 3`.
+3. Format numbers in tables and answers (open usability finding).
+4. Final report and presentation.

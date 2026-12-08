@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "kind": "security-agent",
+    "timestamp": "20261208T082245Z",
+    "model": "gpt-5.6-luna",
+    "temperature": null,
+    "prompt_version": "v2-2026-12-08",
+    "reference_date": "2005-06-01",
+    "max_rows": 500,
+    "statement_timeout_ms": 5000,
+    "max_turns": 8
+  },
+  "summary": null
+}
