@@ -3,7 +3,8 @@
 # Target: 30 questions, mix filtering 5 / sorting_top_n 5 / aggregation 5 / date 5 / joins 10,
 # and at least 80% execution accuracy (24 of 30).
 #
-# STATUS: seed set of 11. Add questions until `nl2sql eval check` shows 30/30 with the target mix.
+# STATUS: complete, 30 of 30, target mix met. FROZEN 2026-12-08, before any model results were seen.
+# Any later change must be recorded in `notes:` (see the rules below).
 #
 # Rules for adding questions
 #   * gold_sql must pass the same validator and read-only role the agent uses (it is checked).
@@ -118,3 +119,169 @@ questions:
       ORDER BY revenue DESC
       LIMIT 5
     order_matters: true
+
+  # ---- added 2026-12-08 to complete the 30-question set --------------------------------
+  - id: F-03
+    category: filtering
+    question: Which products from the vendor 'Autoart Studio Design' are in the Classic Cars product line? Show the product name.
+    gold_sql: |
+      SELECT product_name FROM products
+      WHERE product_vendor = 'Autoart Studio Design' AND product_line = 'Classic Cars'
+
+  - id: F-04
+    category: filtering
+    question: Which orders are currently on hold? Show the order number and order date.
+    gold_sql: |
+      SELECT order_number, order_date FROM orders WHERE status = 'On Hold'
+
+  - id: F-05
+    category: filtering
+    question: Which customers are in the state of California (CA)? Show the customer name and city.
+    gold_sql: |
+      SELECT customer_name, city FROM customers WHERE state = 'CA'
+
+  - id: S-03
+    category: sorting_top_n
+    question: Which 2 customers have placed the most orders? Show the customer name and the number of orders.
+    notes: Changed from top 3 to top 2 on 2026-12-08, before any model run, because rank 3 was a three-way tie.
+    gold_sql: |
+      SELECT c.customer_name, COUNT(*) AS orders
+      FROM customers c
+      JOIN orders o ON o.customer_number = c.customer_number
+      GROUP BY c.customer_number, c.customer_name
+      ORDER BY orders DESC
+      LIMIT 2
+    order_matters: true
+
+  - id: S-04
+    category: sorting_top_n
+    question: What are the 5 products with the highest buy price? Show the product name and buy price.
+    gold_sql: |
+      SELECT product_name, buy_price FROM products ORDER BY buy_price DESC LIMIT 5
+    order_matters: true
+
+  - id: S-05
+    category: sorting_top_n
+    question: What are the 5 cheapest products by MSRP? Show the product name and MSRP.
+    gold_sql: |
+      SELECT product_name, msrp FROM products ORDER BY msrp ASC LIMIT 5
+    order_matters: true
+
+  - id: A-03
+    category: aggregation
+    question: How many units are in stock across all products?
+    gold_sql: |
+      SELECT SUM(quantity_in_stock) FROM products
+
+  - id: A-04
+    category: aggregation
+    question: How many customers do we have in each country? Show the country and the number of customers.
+    gold_sql: |
+      SELECT country, COUNT(*) AS customers FROM customers GROUP BY country
+
+  - id: A-05
+    category: aggregation
+    question: What is the average quantity ordered per order line?
+    gold_sql: |
+      SELECT AVG(quantity_ordered) FROM order_details
+
+  - id: D-03
+    category: date
+    question: How many orders were shipped in March 2004?
+    gold_sql: |
+      SELECT COUNT(*) FROM orders
+      WHERE shipped_date >= DATE '2004-03-01' AND shipped_date < DATE '2004-04-01'
+
+  - id: D-04
+    category: date
+    question: How many orders were placed in each year? Show the year and the number of orders.
+    gold_sql: |
+      SELECT EXTRACT(YEAR FROM order_date) AS year, COUNT(*) AS orders
+      FROM orders GROUP BY EXTRACT(YEAR FROM order_date)
+
+  - id: D-05
+    category: date
+    question: How many orders were placed last month?
+    notes: With reference date 2005-06-01, last month is May 2005.
+    gold_sql: |
+      SELECT COUNT(*) FROM orders
+      WHERE order_date >= DATE '2005-05-01' AND order_date < DATE '2005-06-01'
+
+  - id: J-04
+    category: joins
+    question: What is the total revenue for each product line? Show the product line and revenue.
+    gold_sql: |
+      SELECT p.product_line, SUM(od.quantity_ordered * od.price_each) AS revenue
+      FROM order_details od
+      JOIN products p ON p.product_code = od.product_code
+      JOIN orders o ON o.order_number = od.order_number
+      WHERE o.status <> 'Cancelled'
+      GROUP BY p.product_line
+
+  - id: J-05
+    category: joins
+    question: Which 5 customers have generated the most revenue? Show the customer name and revenue.
+    gold_sql: |
+      SELECT c.customer_name, SUM(od.quantity_ordered * od.price_each) AS revenue
+      FROM customers c
+      JOIN orders o ON o.customer_number = c.customer_number
+      JOIN order_details od ON od.order_number = o.order_number
+      WHERE o.status <> 'Cancelled'
+      GROUP BY c.customer_number, c.customer_name
+      ORDER BY revenue DESC
+      LIMIT 5
+    order_matters: true
+
+  - id: J-06
+    category: joins
+    question: Which sales rep has generated the most revenue from their customers' orders? Show their first name, last name and revenue.
+    gold_sql: |
+      SELECT e.first_name, e.last_name, SUM(od.quantity_ordered * od.price_each) AS revenue
+      FROM employees e
+      JOIN customers c ON c.sales_rep_employee_number = e.employee_number
+      JOIN orders o ON o.customer_number = c.customer_number
+      JOIN order_details od ON od.order_number = o.order_number
+      WHERE o.status <> 'Cancelled'
+      GROUP BY e.employee_number, e.first_name, e.last_name
+      ORDER BY revenue DESC
+      LIMIT 1
+    order_matters: true
+
+  - id: J-07
+    category: joins
+    question: Which customers have never placed an order? Show the customer name.
+    gold_sql: |
+      SELECT c.customer_name
+      FROM customers c
+      LEFT JOIN orders o ON o.customer_number = c.customer_number
+      WHERE o.order_number IS NULL
+
+  - id: J-08
+    category: joins
+    question: What is the total profit for each product line? Show the product line and profit.
+    gold_sql: |
+      SELECT p.product_line,
+             SUM(od.quantity_ordered * (od.price_each - p.buy_price)) AS profit
+      FROM order_details od
+      JOIN products p ON p.product_code = od.product_code
+      JOIN orders o ON o.order_number = od.order_number
+      WHERE o.status <> 'Cancelled'
+      GROUP BY p.product_line
+
+  - id: J-09
+    category: joins
+    question: How many employees work in each office city? Show the city and the number of employees.
+    gold_sql: |
+      SELECT o.city, COUNT(*) AS employees
+      FROM employees e
+      JOIN offices o ON o.office_code = e.office_code
+      GROUP BY o.city
+
+  - id: J-10
+    category: joins
+    question: How many orders have been placed by customers in each country? Show the country and the number of orders.
+    gold_sql: |
+      SELECT c.country, COUNT(*) AS orders
+      FROM customers c
+      JOIN orders o ON o.customer_number = c.customer_number
+      GROUP BY c.country
