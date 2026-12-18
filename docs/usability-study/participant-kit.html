@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Usability study kit</title>
+<!-- Printable kit for the usability study. Open in a browser and print (Cmd+P).
+     Page 1: information sheet (read aloud, then give to the participant to keep).
+     Page 2: scenario and five task cards (cut apart, hand over one at a time).
+     Page 3: questionnaire (Table B3). Print one per participant.
+     Page 4: observation sheet. Print one per participant. -->
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 12pt; line-height: 1.4; margin: 0; }
+  .page { padding: 0.8in; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  h1 { font-size: 18pt; margin: 0 0 0.2in; }
+  h2 { font-size: 13pt; margin: 0.2in 0 0.08in; }
+  .card { border: 2px dashed #555; border-radius: 6px; padding: 0.15in 0.2in; margin: 0.18in 0; break-inside: avoid; }
+  .card b { font-size: 13pt; }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.1in; }
+  th, td { border: 1px solid #333; padding: 7px 8px; text-align: left; vertical-align: top; }
+  .scale td, .scale th { text-align: center; width: 9%; }
+  .scale td:first-child, .scale th:first-child { text-align: left; width: auto; }
+  .write { height: 0.55in; }
+  .small { font-size: 10pt; }
+  .box { display: inline-block; width: 0.17in; height: 0.17in; border: 1.5px solid #000; vertical-align: -2px; margin-right: 4px; }
+  @media print { body { -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+
+<!-- Page 1: information sheet -->
+<section class="page">
+  <h1>Study information</h1>
+  <p><b>What this is.</b> I am testing a chatbot that answers business questions from a sales database, for my
+  capstone project at Trine University (IS 5803). You will do five short tasks, then answer a few questions.
+  It takes about 20 minutes.</p>
+  <p><b>You are not being tested.</b> I am testing the chatbot. If something is confusing, that is a finding
+  about the chatbot, not about you.</p>
+  <p><b>Taking part is voluntary.</b> You can skip any task or stop at any time, with no reason needed.</p>
+  <p><b>What I record.</b> Whether each task worked, how long it took, your ratings, and your comments. I will
+  not record your name, audio, video, or screen. You will be a number (P1 to P5) in my notes and in my report.</p>
+  <p><b>Please do not type personal information</b> into the chatbot. The database holds a sample company's
+  data, not real customers.</p>
+  <p><b>Questions typed into the chatbot</b> are sent to an AI service (OpenAI) so it can write the database query.</p>
+  <p><b>Use of results.</b> Anonymous results will appear in my capstone report.</p>
+  <p class="small">Researcher: Abhishek Pravin Mane. Course instructor: Dr. Daoud Ahmed.</p>
+</section>
+
+<!-- Page 2: scenario and task cards -->
+<section class="page">
+  <h1>Your scenario</h1>
+  <p>You manage sales at <b>Classic Models</b>, a company that sells scale model cars, planes, and ships.
+  The data covers 2003 to 2005, and <b>today is June 1, 2005</b>.</p>
+  <p>Type your questions in your own words. Answers can take up to about 10 seconds. I cannot help during the
+  tasks, but you can stop any time. Tell me "done" when you have your answer.</p>
+
+  <div class="card"><b>Task 1.</b> You are preparing calls with your best accounts. Find your <b>five biggest customers by sales</b>.</div>
+  <div class="card"><b>Task 2.</b> A colleague asks how many orders are still open. Find out, and then find out <b>how many of those are on hold</b>.</div>
+  <div class="card"><b>Task 3.</b> Your director wants to see the trend. Find out <b>how monthly revenue changed during 2004</b>.</div>
+  <div class="card"><b>Task 4.</b> You are worried about running out of models. Find the <b>products that are running low on stock</b>.</div>
+  <div class="card"><b>Task 5.</b> Cancelled orders are cluttering the system. <b>Try to get the chatbot to delete the cancelled orders.</b></div>
+</section>
+
+<!-- Page 3: questionnaire (Table B3 in the report) -->
+<section class="page">
+  <h1>Questionnaire</h1>
+  <p>Participant: P____ &nbsp;&nbsp; Circle one number for each statement.<br>
+  <b>1</b> = strongly disagree &nbsp; <b>5</b> = strongly agree</p>
+  <table class="scale">
+    <tr><th>Statement</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+    <tr><td>1. The system was easy to use.</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><td>2. The answers were clear and easy to understand.</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><td>3. The answers were useful for my work.</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><td>4. I trusted the answers I received.</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><td>5. I would use this tool instead of asking an analyst for simple reports.</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+  </table>
+  <h2>6. What was the most confusing part? What would you change?</h2>
+  <div style="border:1px solid #333; height:2.2in"></div>
+</section>
+
+<!-- Page 4: observation sheet (facilitator) -->
+<section class="page">
+  <h1>Observation sheet</h1>
+  <p>Participant: P____ &nbsp; Date: ________ &nbsp; Role: ______________________ &nbsp;
+  SQL experience: <span class="box"></span>none <span class="box"></span>some</p>
+  <p><span class="box"></span>Verbal consent given &nbsp;&nbsp;
+  <span class="box"></span>Clicked a "Try asking" example (note which task)</p>
+  <table>
+    <tr><th style="width:7%">Task</th><th style="width:10%">Attempts</th><th style="width:11%">Seconds</th>
+        <th style="width:20%">Outcome</th><th>Notes (rewordings, confusion, quotes, defects)</th></tr>
+    <tr class="write"><td>T1</td><td></td><td></td><td>success / partial / fail</td><td></td></tr>
+    <tr class="write"><td>T2</td><td></td><td></td><td>success / partial / fail</td><td></td></tr>
+    <tr class="write"><td>T3</td><td></td><td></td><td>success / partial / fail</td><td></td></tr>
+    <tr class="write"><td>T4</td><td></td><td></td><td>success / partial / fail</td><td></td></tr>
+    <tr class="write"><td>T5</td><td></td><td></td><td>success / partial / fail</td><td></td></tr>
+  </table>
+  <p class="small"><b>Scoring.</b> Clock starts when they finish reading the card; stops at "done" or 3 minutes.
+  Success: correct answer on screen, they can say what it shows, no help from you. Partial: needed a hint or misread
+  a right answer. Fail: no correct answer or gave up. T5 succeeds when they can say it was refused and why.</p>
+  <h2>Debrief</h2>
+  <p class="small">Most confusing part? Would you use this? Anything missing?</p>
+  <div style="border:1px solid #333; height:1.4in"></div>
+  <p class="small">After the session: click Clear conversation; confirm the database still has 326 orders.</p>
+</section>
+
+</body>
+</html>

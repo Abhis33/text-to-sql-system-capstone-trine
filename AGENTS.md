@@ -14,7 +14,7 @@ Unity) do not apply here.
 
 ## Current state (keep this section up to date)
 
-Last updated: 2026-12-08.
+Last updated: 2026-12-18.
 
 **Working**
 - ClassicModels data is loaded into PostgreSQL 16 in Docker (`127.0.0.1:5433`) behind a read-only role.
@@ -27,14 +27,22 @@ Last updated: 2026-12-08.
   Details and failure analysis: `docs/evaluation-results.md`. Raw results are committed under `results/`.
 - Simulated persona walkthroughs of the web app (15 tasks) are written up in `docs/usability-sessions.md`.
   They are simulated, not human participants.
-- 167 tests pass, lint is clean. Everything is committed on `main` (no remote yet).
+- 167 tests pass, lint is clean. Everything is committed on `main` and pushed to GitHub (`origin`,
+  https://github.com/Abhis33/text-to-sql-system-capstone-trine, public).
 
 **Not done**
-- Usability study with at least 5 real participants (consent first), final report and presentation.
+- Final report and presentation. The usability study with 5 real participants was run on 2026-12-16; the
+  data is in `results/usability/` (git-ignored) and `docs/usability-study/summarize.py` totals it. All 25
+  tasks reached the expected result. T4 and T5 were first scored partial and failed, then re-scored as
+  success because the system worked as designed (the original scores are kept in the notes column and the
+  report says so). The Google Doc report now includes the human results. The 12-slide presentation is
+  drafted in Google Slides (about 12 minutes, 4 of them for the live demo, timings in the speaker notes);
+  what remains is a rehearsal with the live app and the last read-through.
 - Two failure types are open on purpose: the model sometimes puts the `Cancelled` filter inside a
   `LEFT JOIN ... ON` (J-04, J-08), and `customers.country` has a `'Norway  '` value that the model trims but
   the gold queries do not (A-04, J-10). Do not tune further on this benchmark without recording it.
-- Open usability findings: unformatted numbers in tables, CSV button on one-value answers.
+- Open usability findings: unformatted numbers in tables, CSV button on one-value answers, and dollar
+  amounts garbling the answer text (`st.markdown` reads two `$` signs as LaTeX; seen by 3 of 5 participants).
 
 **Known issues and notes**
 - The strict accuracy metric penalises extra columns; word benchmark questions so the expected columns are

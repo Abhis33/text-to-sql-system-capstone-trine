@@ -17,9 +17,9 @@ benchmark (target 80%), a 10-case security suite, response time, and usability.
 | 2. Filtering, sorting, aggregation, dates, joins | Supported by design; measured by the benchmark |
 | 3. 80% execution accuracy on 30 questions | 30 of 30 questions written and frozen. Baseline (prompt v1): **78.9% strict**, 95.6% lenient. After one prompt revision (v2): 90.0% strict, tuned on the same benchmark. See [results](docs/evaluation-results.md) |
 | 4. Security controls and 10 security cases | Built and tested: validator, column-level grants, read-only sessions. 10 of 10 blocked offline and 10 of 10 end to end through the live agent |
-| 5. Functional, security, performance, usability tests | Functional, security and latency (mean 6.3 s) done. [Simulated persona walkthroughs](docs/usability-sessions.md) done; the study with real participants is not started |
+| 5. Functional, security, performance, usability tests | Functional, security and latency (mean 6.3 s) done. [Simulated persona walkthroughs](docs/usability-sessions.md) done; the study with 5 real participants was run on 2026-12-16 ([facilitator kit](docs/usability-study/protocol.md)): 25 of 25 tasks reached the expected result, and the results are in the report |
 | 6. Readable results and basic charts | Built: table, CSV download, bar, line and pie charts |
-| 7. Documentation | [Architecture](docs/architecture.md), [dataset](docs/dataset.md), [results](docs/evaluation-results.md) and [usability](docs/usability-sessions.md) notes written; final report not started |
+| 7. Documentation | [Architecture](docs/architecture.md), [dataset](docs/dataset.md), [results](docs/evaluation-results.md) and [usability](docs/usability-sessions.md) notes written; the final report is a separate Google Doc |
 
 ## How it works
 
@@ -167,9 +167,9 @@ AGENTS.md               instructions for AI coding agents working on this repo
 
 ## Next steps
 
-1. Run the usability study with at least 5 real participants (consent first), using the tasks in
-   [docs/usability-sessions.md](docs/usability-sessions.md).
-2. Decide what to do about the two open failure types (cancelled-order filter inside a `LEFT JOIN`; the
+1. Decide what to do about the two open failure types (cancelled-order filter inside a `LEFT JOIN`; the
    `Norway  ` data quirk) and re-measure with `--repeats 3`.
-3. Format numbers in tables and answers (open usability finding).
-4. Final report and presentation.
+2. Format numbers in tables and answers, and escape `$` in answer text so it is not read as LaTeX (open
+   usability findings).
+3. Rehearse the 12-slide presentation (drafted in Google Slides; the live demo needs `make db-up` and
+   `make app`) and do a last read-through of the report.
